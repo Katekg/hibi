@@ -29,7 +29,17 @@ header{position:sticky;top:0;z-index:6;background:var(--bg);display:flex;align-i
 h1{font:700 16px "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.06em}
 #gap{flex:1;text-align:right;font-size:12px;color:var(--sub)}
 #gap b{color:var(--acc);font-size:14px}
-#update{background:var(--acc);color:#fff;font-size:12px;padding:3px 10px;border-radius:99px}
+/* 新しい版の帯 */
+#updBar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:98;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:var(--acc);color:#fff;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:464px;margin:0 auto}
+#updBar span{flex:1;font-weight:700}
+#updBar button{border-radius:10px;padding:6px 12px;font-weight:700;background:#fff;color:var(--acc)}
+#updBar .updX{background:transparent;color:#fff;padding:6px 8px}
+/* スマホ版・パソコン版の切り替え */
+.lay{flex:none;align-self:center;display:inline-flex;gap:1px;padding:2px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
+.layb{padding:2px 6px;border-radius:99px;color:var(--sub);display:grid;place-items:center;line-height:0}
+.layb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.layb[aria-pressed=true]{background:var(--soft);color:var(--acc)}
+.dlist,.rlist{display:contents}
 main{flex:1 0 auto;padding-bottom:10px}
 /* 今日の欄 */
 .today{background:var(--card);border:1px solid var(--line);padding:10px 12px;margin-bottom:6px}
@@ -103,11 +113,26 @@ dialog h2{font-size:14px;margin-bottom:8px;display:flex;justify-content:space-be
 #toast[hidden]{display:none}
 .note{font-size:11.5px;color:var(--sub)}
 a{color:var(--sat)}
+/* パソコン版の見え方（html.pc のときだけ。スマホ版は変えない） */
+html.pc #app{box-sizing:border-box;max-width:1180px;padding:0 28px 0 152px}
+html.pc header{padding:18px 0 10px}
+html.pc nav{position:fixed;top:64px;bottom:auto;left:max(24px,calc(50% - 566px));width:104px;grid-template-columns:1fr;gap:4px;padding:8px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:0 2px 10px rgba(40,36,30,.06)}
+html.pc nav button{padding:10px 0}
+html.pc nav #add{width:auto;margin-top:6px;padding:8px 0}
+html.pc main{padding-bottom:40px}
+html.pc main[data-tab=days]{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0 28px;align-items:start}
+html.pc main[data-tab=days] .today{position:sticky;top:56px}
+html.pc main[data-tab=days] .dlist{display:block}
+html.pc .rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 24px}
+html.pc #map{height:calc(100dvh - 110px)}
+html.pc dialog:not(#big){inset:0;margin:auto;max-width:800px;max-height:88dvh;border-radius:24px;padding:18px 24px}
+html.pc .acts{bottom:-18px;padding-bottom:12px;margin-bottom:-10px}
+html.pc #updBar{max-width:640px}
 </style>
 </head>
 <body>
 <div id="app">
-  <header><h1>日々記録帳</h1><span id="gap"></span><button id="update" hidden>更新する</button></header>
+  <header><h1>日々記録帳</h1><span id="gap"></span><span class="lay" role="group" aria-label="表示の切り替え"><button type="button" class="layb" data-lay="sp" title="スマホ版" aria-label="スマホ版"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><button type="button" class="layb" data-lay="pc" title="パソコン版" aria-label="パソコン版"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/></svg></button></span></header>
   <main id="main"></main>
   <nav>
     <button data-tab="days">日々</button><button data-tab="recs">記録</button><button data-tab="map">地図</button>
@@ -122,7 +147,13 @@ a{color:var(--sat)}
 'use strict';
 var API_URL = 'https://script.google.com/macros/s/AKfycbxBv2xS4q6IVMeQFnFpsowdYezpnJQfNeqxNW1YB1TZulnCm4i4QyCduFUJDdi0VpCpuA/exec';
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) API_URL = '/api';   // 手元での動作確認用
-var VER = '2';
+var VER = '3';
+// 2026-12-06: パソコン版の見え方。上の小さいアイコン（スマホ・パソコン）で切り替える。選んだ方を端末に覚え、選んでいなければ画面の幅（900px以上でパソコン版）で決める
+var LAYOUT_KEY = 'hibiLayout';
+function layoutMode() { var v = null; try { v = localStorage.getItem(LAYOUT_KEY); } catch (e) {} return v === 'pc' || v === 'sp' ? v : (window.innerWidth >= 900 ? 'pc' : 'sp'); }
+function applyLayout() { var m = layoutMode(); document.documentElement.classList.toggle('pc', m === 'pc'); document.querySelectorAll('.layb').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lay === m)); }); }
+applyLayout(); window.addEventListener('resize', applyLayout);
+document.querySelectorAll('.layb').forEach(function (b) { b.onclick = function () { try { localStorage.setItem(LAYOUT_KEY, b.dataset.lay); } catch (e) {} applyLayout(); }; });
 var KINDS = [['日記', '📓'], ['映像', '🎬'], ['本', '📗'], ['店', '🍴'], ['場所', '📍'], ['家のもの', '🏠'], ['服', '👕'], ['珈琲豆', '☕'], ['からだ', '💪'], ['マインド', '💭']];
 var EMO = {}; KINDS.forEach(function (k) { EMO[k[0]] = k[1]; });
 // 種類ごとの本文のひな形（Notionのテンプレートを引き継いだもの）
@@ -212,6 +243,7 @@ function render() {
   document.querySelectorAll('nav [data-tab]').forEach(function (b) { b.setAttribute('aria-current', b.dataset.tab === tab); });
   var last = S.list.filter(function (r) { return r.kind === '日記' && r.date; }).map(function (r) { return r.date; }).sort().pop();
   var g = last ? diff(today(), last) : -1;
+  $('main').dataset.tab = tab;
   $('gap').innerHTML = g >= 2 ? '最後の日記から <b>' + g + '日</b>' : '';
   if (tab === 'days') drawDays(); else if (tab === 'recs') drawRecs(); else drawMap();
 }
@@ -224,6 +256,7 @@ function drawDays() {
   if (td) h += '<button class="txt" data-id="' + td.id + '" style="text-align:left;width:100%">' + esc(td.title) + (td.body ? '<span class="more" style="color:var(--sub);font-size:11px"> …続き</span>' : '') + '</button>';
   else h += '<form id="tf"><input id="tin" type="text" placeholder="今日の一言" autocomplete="off" enterkeyhint="done"><button class="btn">書く</button></form>';
   h += recLines((m[t] || []).filter(function (r) { return r.kind !== '日記'; }), true) + '</div>';
+  h += '<div class="dlist">';
   var first = Object.keys(m).sort()[0] || t, span = Math.max(14, diff(t, first)), lim = Math.min(span, nDays), mon = dOf(t).getMonth();
   for (var i = 1; i <= lim; i++) {
     var s = addDays(t, -i), d = dOf(s), rs = m[s] || [], di = rs.filter(function (r) { return r.kind === '日記'; }), ot = rs.filter(function (r) { return r.kind !== '日記'; });
@@ -237,6 +270,7 @@ function drawDays() {
       recLines(ot) + '</div></div>';
   }
   if (lim < span) h += '<button class="morebtn" id="moreDays">もっと前を見る</button>';
+  h += '</div>';
   $('main').innerHTML = h; fillPhotos($('main'));
 }
 function recLines(rs) { return rs.map(function (r) { return '<button class="r" data-id="' + r.id + '" style="text-align:left;max-width:100%">' + (EMO[r.kind] || '・') + ' ' + esc(r.title) + (r.rating ? ' <b>' + stars(r.rating) + '</b>' : '') + '</button>'; }).join(''); }
@@ -248,10 +282,10 @@ function drawRecs() {
   var h = '<input class="search sq" id="q" type="search" placeholder="名前・タグ・メモで探す" value="' + esc(F.q) + '" autocomplete="off">';
   h += '<div class="chips"><button class="chip" data-k="" aria-pressed="' + !F.kind + '">すべて</button>' + KINDS.filter(function (k) { return cnt[k[0]] || k[0] !== '日記'; }).map(function (k) { return '<button class="chip" data-k="' + k[0] + '" aria-pressed="' + (F.kind === k[0]) + '">' + k[1] + ' ' + k[0] + (cnt[k[0]] ? ' ' + cnt[k[0]] : '') + '</button>'; }).join('') + '</div>';
   if (!list.length) h += '<p class="empty">まだ記録がありません。右下の＋から追加できます。</p>';
-  h += list.slice(0, F.n).map(function (r) {
+  h += '<div class="rlist">' + list.slice(0, F.n).map(function (r) {
     var p = photosOf(r)[0];
     return '<button class="rec" data-id="' + r.id + '"><span class="k">' + (p ? '<img data-ph="' + p.t + '" alt="">' : (EMO[r.kind] || '・')) + '</span><span class="b"><span class="n" style="display:block">' + esc(r.title || '（名前なし）') + '</span><span class="s" style="display:block">' + esc([r.kind, r.tags, r.date ? md(r.date) + ' ' + r.date.slice(0, 4) : '', r.memo].filter(Boolean).join('・')) + '</span></span><span class="st">' + stars(r.rating) + '</span></button>';
-  }).join('');
+  }).join('') + '</div>';
   if (list.length > F.n) h += '<button class="morebtn" id="moreRecs">ほか' + (list.length - F.n) + '件も表示</button>';
   var foc = document.activeElement && document.activeElement.id === 'q', pos = foc ? document.activeElement.selectionStart : 0;
   $('main').innerHTML = h; fillPhotos($('main'));
@@ -396,12 +430,28 @@ document.querySelector('nav').addEventListener('click', function (ev) {
 S = ls.get('hibi1', { list: [] }); Q = ls.get('hibiQ', []);
 render(); sync();
 document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (!$('ed').open) render(); sync(); checkVer(); } });
-function checkVer() { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) { if (v.trim()) $('update').hidden = v.trim() === VER; }).catch(function () {}); }
-$('update').onclick = function () {
+// 新しい版の確認：開いたとき・裏から戻ったとき・窓に戻ったとき・画面に出ている間は5分ごと（1分に1回まで）。違えば上に帯を出す
+var verLast = 0;
+function checkVer() {
+  if (Date.now() - verLast < 60000 || $('updBar')) return; verLast = Date.now();
+  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
+    v = v.trim(); if (!v || v === VER || $('updBar')) return;
+    var bar = document.createElement('div'); bar.id = 'updBar';
+    bar.innerHTML = '<span>新しい版があります</span><button type="button">更新する</button><button type="button" class="updX" aria-label="閉じる">×</button>';
+    bar.querySelector('button').onclick = goUpdate;
+    bar.querySelector('.updX').onclick = function () { bar.remove(); };
+    document.body.appendChild(bar);
+  }).catch(function () {});
+}
+function goUpdate() {
+  // 入力画面が開いていて何か入れているときは、消えないように確かめる
+  if ($('ed').open && edDirty() && !confirm('入力中の内容を捨てて更新しますか？')) return;
   var go = function () { location.replace(location.pathname + '?v=' + Date.now()); };
   if (window.caches) caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).then(go, go); else go();
-};
+}
 checkVer();
+window.addEventListener('focus', checkVer);
+setInterval(function () { if (document.visibilityState === 'visible') checkVer(); }, 5 * 60 * 1000);
 if ('serviceWorker' in navigator && API_URL !== '/api') navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
