@@ -110,7 +110,7 @@ function photo_(id) {
 function importSakuhin() {
   var v = SpreadsheetApp.openById('1MxRUMDtss3SNwp8PMHTNAEO4P6eYD0aosgnEGVjTaz4').getSheetByName('works').getDataRange().getDisplayValues();
   var h = v[0], ix = {}; h.forEach(function (n, i) { ix[n] = i; });
-  var MAP = { anime: ['映像', 'アニメ'], movie: ['映像', '映画'], drama: ['映像', 'ドラマ'], manga: ['本', '漫画'], novel: ['本', ''] };
+  var MAP = { anime: ['映像', 'アニメ'], movie: ['映像', '映画'], drama: ['映像', 'ドラマ'], manga: ['本', '漫画'], novel: ['本', ''], book: ['本', ''] };
   var list = [], cnt = {};
   for (var i = 1; i < v.length; i++) {
     var w = v[i]; if (!w[ix.id] || w[ix.status] !== 'watched') continue;
