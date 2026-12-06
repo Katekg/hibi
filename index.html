@@ -122,7 +122,7 @@ a{color:var(--sat)}
 'use strict';
 var API_URL = 'https://script.google.com/macros/s/AKfycbxBv2xS4q6IVMeQFnFpsowdYezpnJQfNeqxNW1YB1TZulnCm4i4QyCduFUJDdi0VpCpuA/exec';
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) API_URL = '/api';   // 手元での動作確認用
-var VER = '1';
+var VER = '2';
 var KINDS = [['日記', '📓'], ['映像', '🎬'], ['本', '📗'], ['店', '🍴'], ['場所', '📍'], ['家のもの', '🏠'], ['服', '👕'], ['珈琲豆', '☕'], ['からだ', '💪'], ['マインド', '💭']];
 var EMO = {}; KINDS.forEach(function (k) { EMO[k[0]] = k[1]; });
 // 種類ごとの本文のひな形（Notionのテンプレートを引き継いだもの）
@@ -282,11 +282,11 @@ function drawMap() {
 }
 
 // ---- 書く・直す ----
-var E = null, mini = null, miniPin = null;
+var E = null, E0 = '', mini = null, miniPin = null;
 function openEd(r, preset) {
   E = r ? JSON.parse(JSON.stringify(r)) : Object.assign({ id: '', kind: '映像', date: today(), title: '', rating: '', tags: '', memo: '', body: '', photos: '', place: '', lat: '', lng: '' }, preset || {});
   E._new = !r; if (E._new && !preset) E.body = TPL[E.kind] || '';
-  drawEd(); $('ed').showModal();
+  E0 = JSON.stringify(E); drawEd(); $('ed').showModal();
   if (E._new) setTimeout(function () { var t = $('e_title'); t && t.focus(); }, 60);
 }
 function readEd() { ['title', 'date', 'memo', 'body', 'place', 'tags'].forEach(function (k) { var el = $('e_' + k); if (el) E[k] = el.value; }); }
@@ -317,7 +317,14 @@ function drawEd() {
     mini.on('click', function (ev) { E.lat = ev.latlng.lat.toFixed(6); E.lng = ev.latlng.lng.toFixed(6); miniPin.setLatLng(ev.latlng); });
   }).catch(function () {});
 }
+// 枠の外（背景）を押したら閉じる。何か変えていたら、確かめてから閉じる
+function outside(dlg, ev) { if (ev.target !== dlg) return false; var r = dlg.getBoundingClientRect(); return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom; }
+function edDirty() { readEd(); return JSON.stringify(E) !== E0; }
+function edLeave() { if (!edDirty() || confirm('入力中の内容を捨てて閉じますか？')) $('ed').close(); }
+$('ed').addEventListener('cancel', function (ev) { ev.preventDefault(); edLeave(); });
+$('keydlg').addEventListener('click', function (ev) { if (outside($('keydlg'), ev) && !$('keyin').value.trim()) $('keydlg').close(); });
 $('ed').addEventListener('click', function (ev) {
+  if (outside($('ed'), ev)) return edLeave();
   var b = ev.target.closest('button,[data-big]'); if (!b) return;
   var d = b.dataset;
   if (d.big && b.tagName === 'IMG') { var im = $('big').querySelector('img'); im.src = b.src; $('big').showModal(); phGet(d.big).then(function (u) { if (u) im.src = u; }).catch(function () {}); return; }
