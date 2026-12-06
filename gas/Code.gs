@@ -105,3 +105,26 @@ function photo_(id) {
   if (!ok) throw new Error('not allowed');
   return Utilities.base64Encode(file.getBlob().getBytes());
 }
+
+// ===== 1回だけ使う：作品鑑賞帳の「見た・読んだ」を写す（エディタから実行。同じものは二重に入らない）=====
+function importSakuhin() {
+  var v = SpreadsheetApp.openById('1MxRUMDtss3SNwp8PMHTNAEO4P6eYD0aosgnEGVjTaz4').getSheetByName('works').getDataRange().getDisplayValues();
+  var h = v[0], ix = {}; h.forEach(function (n, i) { ix[n] = i; });
+  var MAP = { anime: ['映像', 'アニメ'], movie: ['映像', '映画'], drama: ['映像', 'ドラマ'], manga: ['本', '漫画'], novel: ['本', ''] };
+  var list = [], cnt = {};
+  for (var i = 1; i < v.length; i++) {
+    var w = v[i]; if (!w[ix.id] || w[ix.status] !== 'watched') continue;
+    var m = MAP[w[ix.kind]] || ['映像', ''], rt = parseFloat(w[ix.rating]), fin = (w[ix.finishedAt] || '').slice(0, 10);
+    cnt[w[ix.kind]] = (cnt[w[ix.kind]] || 0) + 1;
+    var body = [];
+    if (!isNaN(rt) && rt !== Math.round(rt)) body.push('元の点数：' + rt);
+    if (w[ix.period]) body.push('見た・読んだ時期：' + w[ix.period]);
+    if (w[ix.service]) body.push('見た場所：' + w[ix.service]);
+    if (w[ix.creator]) body.push('作者：' + w[ix.creator]);
+    if (w[ix.memo]) body.push(w[ix.memo]);
+    var tags = [m[1]].concat((w[ix.tags] || '').split(/[、,]/)).map(function (x) { return x.trim(); }).filter(Boolean);
+    list.push({ id: 'sk-' + w[ix.id], date: fin || '2026-12-02', kind: m[0], title: w[ix.title], rating: isNaN(rt) ? '' : Math.min(5, Math.max(1, Math.round(rt))), tags: tags.join('、'), memo: w[ix.note], body: body.join('\n'), imported: fin ? '' : '1' });
+  }
+  var n = saveMany_(list);
+  Logger.log('入れた件数 ' + n + ' / 対象 ' + list.length + ' ' + JSON.stringify(cnt));
+}
